@@ -1,0 +1,8 @@
+{
+  "name": "up",
+  "version": "0.3.21",
+  "commands": "commands",
+  "skills": "skills",
+  "agents": "agents",
+  "contextFileName": "QWEN.md"
+}
