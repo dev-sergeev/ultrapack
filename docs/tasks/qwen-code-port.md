@@ -1,6 +1,6 @@
 # Port ultrapack to qwen-code
 
-**Status:** reviewing
+**Status:** validating
 **Branch:** qwen-code-port
 **Worktree:** .worktrees/qwen-code-port
 **Goal:** A qwen-code-native distribution of ultrapack exists in this repo: the plugin's commands, process skills, and subagents are expressed in qwen-code's own extension mechanisms so the same workflow is usable inside qwen-code, and the README documents how to install it for qwen-code. Full confirmation that the extension loads and the workflow runs inside qwen-code needs a real-world run in a qwen-code install (user sign-off beyond the diff).
@@ -153,7 +153,31 @@ Notes: CK2 break (`reviewer.md`) found by the strict-YAML attack and fixed in-cy
 <empty — file:line + one-line smell passed while exploring and left unfixed (out of scope, non-trivial); deleted if none>
 
 ## Conclusion
-<empty — filled by up:ureview>
+
+Outcome: a qwen-code-native ultrapack extension lives at `qwen-code/` (manifest + `QWEN.md` + 5 commands, 11 skills, 6 agents, 2 partials) and structurally verifies as loadable; HEAD `55f8424`. The Goal's real-world half — install + run inside a real qwen-code — is unconfirmed (qwen-code not installed here), so the task is `validating`, not `done`.
+
+Invariants:
+- IV1 — held: `git diff main..HEAD -- plugins/up/` = 0 files; the Claude Code plugin is untouched, both distributions coexist.
+- IV2 — held: smoke loaded the manifest path-keys → 5 commands + 11 skills + 6 agents + `QWEN.md`; installable via `qwen extensions install ./qwen-code`.
+- IV3 — held: all 21 referenced `up:<name>` resolve to a ported skill/agent/command; partials and manifest path-keys resolve.
+- IV4 — held: 0 `$ARGUMENTS`/`ARGUMENTS:`, 0 Claude tool names or `model: opus|sonnet|haiku` in agent frontmatter, 0 `plugins/up/` paths, 0 `CLAUDE.md`.
+- IV5 — held: every Claude-only mechanic carries a qwen-code note + fallback; two gaps (Context7 in `uexecute`, auto-memory in `reflect`) found at review and closed (`55f8424`).
+
+### Assumptions check
+- AS1 — unverifiable here: names match qwen-code's documented name regex `/^[\p{L}\p{N}_:.-]+$/u`, but loader acceptance of the `:` needs a real install (deferred to the Goal run).
+- AS2 — held (proxy): structural smoke confirms the manifest→layout load path; a real `qwen extensions install` is deferred.
+- AS3 — held: local verification is structural only — `which qwen` → not found, so no functional run was possible here.
+- AS4 — unverifiable: the qwen-code feature set is sourced from official docs + repo at port time; qwen-code moves fast and specifics may shift.
+
+### Unknowns outcome
+- UK1 — resolved: git-URL-subdir install is not relied upon; README leads with clone + local-path `qwen extensions install ./qwen-code`.
+- UK2 — still-open: `web_fetch` is the one agent tool name not confirmed against a real qwen-code example; `researcher.md` uses it — flagged for the Goal run.
+- UK3 — resolved (as documented): the `claude-converter` route is documented as an experimental/unverified alternative, not the primary path.
+
+Review findings:
+- Important (2) — both IV5 note gaps (Context7 dispatch gate in `uexecute`; auto-memory Rules bullet in `reflect`); resolved `55f8424`. No Critical, no Scope flag.
+
+Verified by: structural smoke (manifest-load simulation, strict-YAML parse of all 22 frontmatter blocks) stands in for an end-to-end qwen-code run; the real run is the deferred Goal validation below.
 
 ### Deviations from plan
 - TR6 added beyond the planned TR1–TR5: `CLAUDE.md`→`QWEN.md` across 5 files + 2 host-neutral `_brevity.md` refs (commit `e1b3437`). The PH2 implementer surfaced that source bodies name `CLAUDE.md` (the project agent-guidance file); qwen-code loads `QWEN.md` (the manifest sets `contextFileName: QWEN.md`), so a faithful port must rename it — applied as one consistency sweep, not piecemeal.
@@ -172,6 +196,11 @@ Notes: CK2 break (`reviewer.md`) found by the strict-YAML attack and fixed in-cy
 - uexecute: Wave 2 (PH2–PH6) ran as 5 parallel `up:implementer` agents; dispatcher committed serially in PH order by pathspec (boundary + wiring + consistency checks all passed).
 - uexecute: added TR6 (`CLAUDE.md`→`QWEN.md`) — host-required, not a guess (manifest sets `contextFileName: QWEN.md`); see Deviations.
 - uexecute: agent `tools` use `web_fetch` for the researcher (UK2) — the one qwen-code tool name not confirmed against a real example; all others confirmed. Flagged for the qwen-code run sign-off.
+- uverify: strict-YAML attack caught `reviewer.md` description (unquoted `:`+quotes) that Claude Code's lenient parser had masked; fixed to a block scalar (`ae6c642`) before review.
+- ureview: fixed Context7 IV5 gap in `uexecute` — augmented the researcher-dispatch note to say Context7 isn't bundled; use `web_search`/`web_fetch` (`55f8424`).
+- ureview: fixed auto-memory IV5 gap in `reflect` — rerouted the Rules bullet to `QWEN.md`/host store, same show-the-user rule (`55f8424`).
 
 ### Deferred (needs user input)
-<empty — populated only when Mode is hands-off and a choice had no conservative default>
+- Goal validation (real-world run) — install the extension in a real qwen-code (`qwen extensions install ./qwen-code`, or `link` for dev) and run `/up:make` to confirm commands/skills/agents load and the workflow runs. Not possible here — qwen-code isn't installed and needs model access.
+- AS1 — confirm qwen-code's loader accepts `:` in skill/agent `name` (e.g. `up:udesign`). If rejected: drop the prefix and rewrite cross-references (the fallback noted in Design).
+- UK2 — confirm `web_fetch` is qwen-code's URL-fetch tool name. If different (e.g. `webfetch`, `fetch_url`): update `qwen-code/agents/researcher.md` frontmatter `tools` + the two body references on that line.
