@@ -1,5 +1,5 @@
 ---
-description: Produce a summary so another session can continue with zero context beyond CLAUDE.md, the codebase, and the summary itself. Asks whether to append to the current task file or create a new summary task file.
+description: Produce a summary so another session can continue with zero context beyond QWEN.md, the codebase, and the summary itself. Asks whether to append to the current task file or create a new summary task file.
 ---
 
 # /up:summary
@@ -87,5 +87,5 @@ Perform the write in the main session using Edit (append) or Write (new file). T
 - Subagent locates the JSONL, drafts the summary; main session picks the phrase, asks, and writes.
 - Concrete: exact commands, exact paths, exact error messages.
 - Terse: bullets over prose. No filler.
-- Include only info that can't be derived from code or git history. Don't restate `CLAUDE.md`.
+- Include only info that can't be derived from code or git history. Don't restate `QWEN.md`.
 - Never write without confirmation.

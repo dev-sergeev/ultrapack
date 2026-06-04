@@ -14,12 +14,12 @@ Applies to anything that outlives the conversation: code, comments, docstrings, 
 
 5. **Soft caps, hard judgment.** No word limits. Lean toward ≤1 screen for a Small task's full task file; ≤3 screens for Medium. Over? Cut.
 
-6. **No orphan text (a.k.a. conversation bleed).** Cut anything that doesn't help the reader understand the artifact now. Usual cause: scaffolding Claude used while writing — framing, rejected alternatives, references to the task or the user's last critique. Scaffolding stays in the chat. Conversation bleed is the visible symptom; orphaning is the rule. Test: does the line earn its place by informing?
+6. **No orphan text (a.k.a. conversation bleed).** Cut anything that doesn't help the reader understand the artifact now. Usual cause: scaffolding the model used while writing — framing, rejected alternatives, references to the task or the user's last critique. Scaffolding stays in the chat. Conversation bleed is the visible symptom; orphaning is the rule. Test: does the line earn its place by informing?
 
    - DONT: `train_vlm_layers: 10  // train 10, NOT all` — "don't train on all" was a chat critique; once the value is 10, the comment is orphaned.
    - DONT: agent description "…Fresh context, never sees session history or later phases. Sonnet 4.6." — session semantics and an inlined model string are orphan; the description should say what the agent *does*.
    - DONT: `action_frame_stride: int = field(kw_only=True)  # must be set explicitly (no default — comes from config)` — `kw_only=True` with no default already forces explicit passing; the comment narrates the chat where the default was removed. Redundant with the code and orphaned once the dialogue is gone.
-   - DO: agent description "…Dispatched per-phase from `up:uexecute`." — naming the dispatching skill is wiring, not orphan. Claude Code reads the description to decide when to dispatch; the referent is another long-lived file, renamed atomically if it moves. Wiring test: if the referent is a file a stranger can `grep` for, keep; if it's a dialogue, critique, or transient decision, cut.
+   - DO: agent description "…Dispatched per-phase from `up:uexecute`." — naming the dispatching skill is wiring, not orphan. qwen-code reads the description to decide when to dispatch; the referent is another long-lived file, renamed atomically if it moves. Wiring test: if the referent is a file a stranger can `grep` for, keep; if it's a dialogue, critique, or transient decision, cut.
    - DONT: task file narrating the dialogue to a reader:
 
      <bad>

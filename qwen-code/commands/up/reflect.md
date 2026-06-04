@@ -1,5 +1,5 @@
 ---
-description: Reflect on the current dialogue, extract what's worth keeping, and route each learning to its right home — CLAUDE.md, memory, or project docs.
+description: Reflect on the current dialogue, extract what's worth keeping, and route each learning to its right home — QWEN.md, memory, or project docs.
 ---
 
 # /up:reflect
@@ -20,13 +20,13 @@ Ask yourself:
 Discard:
 - Anything obvious from reading the current code
 - One-off debugging details (the commit message holds them)
-- Anything already captured in CLAUDE.md, existing docs, or memory
+- Anything already captured in QWEN.md, existing docs, or memory
 
 ### 2. Route each learning
 
 For each item worth keeping, decide where it belongs:
 
-- **CLAUDE.md (project or global)** — project-wide or user-wide conventions, preferences, things to always or never do
+- **QWEN.md (project or global)** — project-wide or user-wide conventions, preferences, things to always or never do
 - **Memory system** — references to external systems, user preferences, project context that applies across sessions
 - **Project docs (`docs/`, README, inline comments)** — domain knowledge that belongs with the code
 - **Task file's Conclusion** — deviations from plan, discoveries during execution, future work
@@ -53,7 +53,7 @@ Re-read each entry cold. Can a future fresh-context agent apply it without askin
 - Don't document the obvious
 - Don't duplicate across destinations — pick one home per learning
 - Don't write aspirational content ("we should eventually...")
-- Don't commit to CLAUDE.md without showing the user the proposed diff
+- Don't commit to QWEN.md without showing the user the proposed diff
 - Memory edits can happen directly (per the auto-memory guidelines)
 
 ## Terminal state
