@@ -40,6 +40,24 @@ Add the repo as a marketplace and install the plugin:
 
 Then `/reload-plugins`. Verify with `/up:make` or by listing skills.
 
+## Install for qwen-code
+
+The same `up:` workflow ships as a qwen-code-native extension under `qwen-code/`. Needs the `qwen` CLI (`npm install -g @qwen-code/qwen-code@latest`, Node ≥ 22).
+
+Clone the repo, then install the local extension path:
+
+```
+git clone https://github.com/btseytlin/ultrapack
+qwen extensions install ./ultrapack/qwen-code
+```
+
+For development with live-reload, symlink instead of copy: `qwen extensions link ./ultrapack/qwen-code`.
+
+- The extension lives in the `qwen-code/` subdir of a repo whose root is a Claude Code marketplace, so git-URL / subdirectory install is not relied upon — clone-then-local-path is the supported route.
+- Experimental alternative (unverified): qwen-code's `claude-converter` may ingest the Claude Code plugin at `plugins/up/` directly.
+
+Verify: `qwen extensions list` shows `up`; try `/up:make`.
+
 ## Design
 
 Ultrapack is a small set of skills, commands, and agents to help Claude Code handle non-trivial work.
