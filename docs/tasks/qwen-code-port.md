@@ -1,6 +1,6 @@
 # Port ultrapack to qwen-code
 
-**Status:** executing
+**Status:** reviewing
 **Branch:** qwen-code-port
 **Worktree:** .worktrees/qwen-code-port
 **Goal:** A qwen-code-native distribution of ultrapack exists in this repo: the plugin's commands, process skills, and subagents are expressed in qwen-code's own extension mechanisms so the same workflow is usable inside qwen-code, and the README documents how to install it for qwen-code. Full confirmation that the extension loads and the workflow runs inside qwen-code needs a real-world run in a qwen-code install (user sign-off beyond the diff).
@@ -123,13 +123,41 @@ PH1 `[blocks]` PH2–PH6 (manifest/layout is the load-bearing contract — land 
 - PH6  IF1 ->            @ README.md, qwen-code/README.md
 
 ## Verify
-<empty — filled by up:uverify>
+
+**Result:** passed (after one break found + fixed in this cycle)
+
+Happy-path / structure:
+- CK1 — manifest is invalid JSON or missing a required qwen-code key — held (valid JSON; name/version + commands/skills/agents string paths + contextFileName).
+- CK2 — a ported skill/agent frontmatter is malformed and won't load — **broke→fixed**: `agents/reviewer.md` description had an unquoted `: ` + embedded `"` → strict-YAML `ScannerError`, agent would not load in qwen-code. Fixed to a folded block scalar (`ae6c642`); re-parse of all 22 frontmatter blocks now held.
+- CK3 — a name violates qwen-code's name regex `/^[\p{L}\p{N}_:.-]+$/u` — held (the `:` and `-` in `up:test-driven-development` etc. are legal).
+- CK4 — a command file carries a `name:` key (wrong namespace source) — held (all 5 carry only `description:`; namespace from `commands/up/`).
+
+Negative (Claude-only tokens that would mislead/fail in qwen-code):
+- CK5 (IV4) — a Claude tool name survives in an agent `tools:` — held (all tools are qwen-code names; per-agent lists verified).
+- CK6 (IV4) — `model: opus|sonnet|haiku` survives — held (all 6 agents `model: inherit`).
+- CK7 (IV4/TR6) — a `CLAUDE.md` reference survives — held (0 occurrences; `QWEN.md` throughout).
+
+Invariants / interface:
+- CK8 (IV1) — `plugins/up/` was modified — held (`git diff main..HEAD -- plugins/up/` = 0 files).
+- CK9 (IV2/IF1) — extension doesn't load end-to-end — held (smoke below).
+- CK10 (IV3) — an `up:<name>` cross-ref doesn't resolve — held (all 21 referenced names ∈ defined set; partials + path-keys resolve).
+- CK11 (IV5) — a Claude-only mechanic is instructed with no qwen-code note/fallback — held (every file using one carries a `qwen-code note`).
+
+Smoke: load as qwen-code would (manifest path-keys → enumerate → strict-parse) → 5 commands + 11 skills + 6 agents + `QWEN.md`, all names `up:`-prefixed.
+
+Goal: proxy only — the smoke simulates qwen-code's load/parse path locally (qwen-code not installed here). Real-world confirmation that the extension installs and the `/up:make` workflow runs inside qwen-code (incl. AS1 `:`-in-name acceptance, UK2 `web_fetch` tool name) is the user sign-off for `/up:make` step 11.
+
+Notes: CK2 break (`reviewer.md`) found by the strict-YAML attack and fixed in-cycle — Claude Code's lenient frontmatter parser had masked it; qwen-code's strict parser would not. No other frontmatter affected (22 scanned).
 
 ## Code smells
 <empty — file:line + one-line smell passed while exploring and left unfixed (out of scope, non-trivial); deleted if none>
 
 ## Conclusion
 <empty — filled by up:ureview>
+
+### Deviations from plan
+- TR6 added beyond the planned TR1–TR5: `CLAUDE.md`→`QWEN.md` across 5 files + 2 host-neutral `_brevity.md` refs (commit `e1b3437`). The PH2 implementer surfaced that source bodies name `CLAUDE.md` (the project agent-guidance file); qwen-code loads `QWEN.md` (the manifest sets `contextFileName: QWEN.md`), so a faithful port must rename it — applied as one consistency sweep, not piecemeal.
+- PH5 applied TR4 to `agents/reviewer.md` (a `_brevity.md` self-ref) though the phase text named only TR1/TR3/TR5; TR4 is a global rule and the stale `plugins/up/` path would have misled. Body tool-name refs in `summarizer`/`reviewer`/`explorer` also translated (`Bash`→`run_shell_command` etc.) so prose matches frontmatter.
 
 ### Hands-off decisions
 - size: Medium/Large (full flow) — porting an entire plugin (5 commands, 11 skills, 6 agents, 2 manifests) to a different host platform; far beyond a one-liner, so Design is preserved and the full workflow runs.
@@ -141,6 +169,9 @@ PH1 `[blocks]` PH2–PH6 (manifest/layout is the load-bearing contract — land 
 - udesign: extension version mirrors `plugins/up` version at port time; `plugins/up/.claude-plugin/plugin.json` patch-bumps per repo rule at finish.
 - make: branch+worktree — created branch `qwen-code-port` + worktree `.worktrees/qwen-code-port` (hands-off mandates isolation; `.worktrees/` already gitignored). Baseline tests skipped — doc-only repo, no test command.
 - uplan: plan auto-approved (hands-off).
+- uexecute: Wave 2 (PH2–PH6) ran as 5 parallel `up:implementer` agents; dispatcher committed serially in PH order by pathspec (boundary + wiring + consistency checks all passed).
+- uexecute: added TR6 (`CLAUDE.md`→`QWEN.md`) — host-required, not a guess (manifest sets `contextFileName: QWEN.md`); see Deviations.
+- uexecute: agent `tools` use `web_fetch` for the researcher (UK2) — the one qwen-code tool name not confirmed against a real example; all others confirmed. Flagged for the qwen-code run sign-off.
 
 ### Deferred (needs user input)
 <empty — populated only when Mode is hands-off and a choice had no conservative default>
