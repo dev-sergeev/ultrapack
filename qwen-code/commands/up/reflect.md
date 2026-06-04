@@ -54,7 +54,7 @@ Re-read each entry cold. Can a future fresh-context agent apply it without askin
 - Don't duplicate across destinations — pick one home per learning
 - Don't write aspirational content ("we should eventually...")
 - Don't commit to QWEN.md without showing the user the proposed diff
-- Memory edits can happen directly (per the auto-memory guidelines)
+- Memory-class learnings route to `QWEN.md` or the host context store (see the qwen-code note above) — qwen-code has no Claude-Code-style direct auto-memory write, so they follow the same "show the user first" rule as the other destinations
 
 ## Terminal state
 

@@ -245,7 +245,7 @@ Working directory: <absolute path>
 
 If the question is purely about the current codebase, prefer `up:explorer`. If it's a single doc lookup, inline Context7 is enough.
 
-> **qwen-code note:** As with `up:explorer`, this is a single lookup dispatch, not a wave. Without subagents, do the research inline with whatever web / docs tools your build provides.
+> **qwen-code note:** As with `up:explorer`, this is a single lookup dispatch, not a wave. Without subagents, do the research inline with whatever web / docs tools your build provides. "Context7" above is a Claude-Code-wired MCP server this extension does not bundle — for a single doc lookup use `web_search` + `web_fetch` on the library's official docs (the same fallback `up:researcher` uses), not a Context7 call.
 
 **Dispatch prompt skeleton:**
 
