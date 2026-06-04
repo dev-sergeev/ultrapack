@@ -157,7 +157,7 @@ Notes: CK2 break (`reviewer.md`) found by the strict-YAML attack and fixed in-cy
 Outcome: a qwen-code-native ultrapack extension lives at `qwen-code/` (manifest + `QWEN.md` + 5 commands, 11 skills, 6 agents, 2 partials) and structurally verifies as loadable; HEAD `55f8424`. The Goal's real-world half — install + run inside a real qwen-code — is unconfirmed (qwen-code not installed here), so the task is `validating`, not `done`.
 
 Invariants:
-- IV1 — held: `git diff main..HEAD -- plugins/up/` = 0 files; the Claude Code plugin is untouched, both distributions coexist.
+- IV1 — held through the port (additive only); the finalize commit bumps `plugins/up/.claude-plugin/plugin.json` 0.3.20→0.3.21 per the repo versioning rule — the sole `plugins/up/` change, a version string, no behavior change. The Claude Code plugin is otherwise untouched; both distributions coexist.
 - IV2 — held: smoke loaded the manifest path-keys → 5 commands + 11 skills + 6 agents + `QWEN.md`; installable via `qwen extensions install ./qwen-code`.
 - IV3 — held: all 21 referenced `up:<name>` resolve to a ported skill/agent/command; partials and manifest path-keys resolve.
 - IV4 — held: 0 `$ARGUMENTS`/`ARGUMENTS:`, 0 Claude tool names or `model: opus|sonnet|haiku` in agent frontmatter, 0 `plugins/up/` paths, 0 `CLAUDE.md`.
