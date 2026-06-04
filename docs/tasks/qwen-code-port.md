@@ -1,6 +1,6 @@
 # Port ultrapack to qwen-code
 
-**Status:** planning
+**Status:** executing
 **Branch:** qwen-code-port
 **Worktree:** .worktrees/qwen-code-port
 **Goal:** A qwen-code-native distribution of ultrapack exists in this repo: the plugin's commands, process skills, and subagents are expressed in qwen-code's own extension mechanisms so the same workflow is usable inside qwen-code, and the README documents how to install it for qwen-code. Full confirmation that the extension loads and the workflow runs inside qwen-code needs a real-world run in a qwen-code install (user sign-off beyond the diff).
@@ -57,7 +57,70 @@ TDD: no (reason: doc-only port; no reusable runtime logic — verification is st
 - UK3 — Whether qwen-code's `claude-converter` ingests this repo's marketplace+plugin layout. Resolve: document as experimental/unverified.
 
 ## Plan
-<empty — filled by up:uplan>
+
+Approach: Hand-author a self-contained qwen-code extension under `qwen-code/`, porting each Claude Code artifact via uniform translation rules (TR1–TR5). PH1 lands the manifest/layout contract; PH2–PH6 fill it in parallel (disjoint paths).
+
+### Translation rules (applied by content phases)
+- TR1 — Frontmatter `name:` → `up:<name>` for skills and agents (IV3, AS1). Command namespace comes from the `commands/up/` subdir, not frontmatter.
+- TR2 — `$ARGUMENTS` / `ARGUMENTS:` → `{{args}}` (commands only) (IV4).
+- TR3 — Agent `tools:` Claude→qwen: `Read`→`read_file`+`read_many_files`, `Grep`→`grep_search`, `Glob`→`glob`, `Bash`→`run_shell_command`, `Edit`→`edit_file`, `Write`→`write_file`, `WebSearch`→`web_search`, `WebFetch`→`web_fetch`; drop Claude-only `mcp__plugin_context7__*`. `model:` → `inherit` (IV4, UK2).
+- TR4 — Path refs `plugins/up/skills/_X.md` → `skills/_X.md`; other `plugins/up/...` self-refs → extension-relative; cross skill/agent refs stay `up:<name>` (resolve unchanged, IV3).
+- TR5 — Claude-only mechanics (Task-tool `run_in_background`/`isolation:worktree`/per-dispatch `model`; built-ins `/reload-plugins`, `/plugin marketplace`, `/effort`, `/fast`, `/memory`, `ScheduleWakeup`, `Monitor`) → name the qwen-code equivalent where one exists, else mark "if your qwen-code build supports it" + give a working serial fallback (IV5). Never leave an instruction that silently fails.
+
+### PH1 — Scaffold + manifest  [contract]
+- **1.1** `qwen-code/qwen-extension.json` (create) — `{name:"up", version:<mirror plugins/up>, commands:"commands", skills:"skills", agents:"agents", contextFileName:"QWEN.md"}`.
+- **1.2** `qwen-code/QWEN.md` (create) — short extension context: what `up:` is, `/up:make` entry, the stage skills, install pointer. ≤1 screen.
+- Respects: IV2, IV3, AS2.
+- Commit: `feat(qwen-port): scaffold qwen-code extension manifest + context`
+
+### PH2 — Commands
+- **2.1** `qwen-code/commands/up/{make,try,step-back,summary,reflect}.md` (create) — port `plugins/up/commands/*.md`; TR2, TR4, TR5. `make.md` (orchestrator) is largest: references stage skills by `up:` name (unchanged) and has install/`/plugin` mentions (TR5).
+- Respects: IV3, IV4, IV5.
+- Commit: `feat(qwen-port): port commands (/up:make, try, step-back, summary, reflect)`
+
+### PH3 — Process skills
+- **3.1** `qwen-code/skills/{udesign,uplan,uexecute,uverify,ureview,udebug,udocument}/SKILL.md` (create) — port; TR1, TR4, TR5. `uexecute` (+`uplan`,`uverify`) carry the heaviest TR5: parallel-wave/worktree/background dispatch reframed for qwen-code subagents (lack per-dispatch background/isolation/model, #2409) → degrade to serial dispatch, limitation named (IV5).
+- Respects: IV3, IV4, IV5.
+- Commit: `feat(qwen-port): port process skills (udesign…udocument)`
+
+### PH4 — Discipline skills + partials
+- **4.1** `qwen-code/skills/{test-driven-development,git-worktrees,job-guardian,handsoff}/SKILL.md` (create) — port; TR1, TR4, TR5. `job-guardian` uses `ScheduleWakeup`/`Monitor` → TR5.
+- **4.2** `qwen-code/skills/_principles.md`, `qwen-code/skills/_brevity.md` (create) — near-verbatim; TR4 path fixes only.
+- Respects: IV3, IV4, IV5.
+- Commit: `feat(qwen-port): port discipline skills + shared partials`
+
+### PH5 — Agents
+- **5.1** `qwen-code/agents/{explorer,implementer,implementer-sonnet,researcher,reviewer,summarizer}.md` (create) — port `plugins/up/agents/*.md`; TR1, TR3, TR5. `researcher`: drop context7 MCP tools (UK2); `implementer*` body references commit:defer/parallel-wave dispatch → TR5 note.
+- Respects: IV3, IV4, IV5.
+- Commit: `feat(qwen-port): port agents (explorer, implementer(-sonnet), researcher, reviewer, summarizer)`
+
+### PH6 — Install docs
+- **6.1** `README.md` (modify) — add "Install for qwen-code": clone + `qwen extensions install ./qwen-code` (+ `link` for dev); `claude-converter` noted as experimental (PC3, UK1, UK3). Additive; Claude Code section untouched (IV1).
+- **6.2** `qwen-code/README.md` (create) — brief: what the dir is, install, parity + fidelity caveat (IV5).
+- Respects: IV1, PC3, UK1, UK3.
+- Commit: `docs(qwen-port): README install instructions for qwen-code`
+
+### Test strategy
+Doc-only (TDD: no). Structural checks in `up:uverify`: manifest parses as JSON with required keys; every ported skill/agent has valid frontmatter with `up:`-prefixed `name`; no `$ARGUMENTS`/`ARGUMENTS:` survives under `commands/`; no Claude tool name (`Glob|Grep|Read|Edit|Write|Bash|WebSearch|WebFetch`) survives in agent `tools:`; no `model: opus|sonnet|haiku` survives; layout matches manifest path keys; every `up:<name>` cross-ref resolves to a ported file.
+
+### Order & dependencies
+PH1 `[blocks]` PH2–PH6 (manifest/layout is the load-bearing contract — land + eyeball before filling). PH2–PH6 touch disjoint paths → one parallel wave after PH1.
+
+### Risks / rollback
+- RK1 — `:` in skill/agent `name` may be rejected by qwen-code (AS1). Mitigation: structural check + documented fallback (drop prefix, rewrite refs). Rollback: `rm -rf qwen-code/` + revert README (additive, IV1).
+- RK2 — qwen tool names (`grep_search`, `web_fetch`) unverified for the user's qwen-code version (UK2). A wrong name degrades one agent's tool allowlist, not a crash; confirm in execute.
+- RK3 — TR5 reframing could drift from intent. Mitigation: preserve original text, add clearly-marked qwen-code notes rather than rewrite wholesale.
+
+### Interfaces
+- IF1 [blocks] — the `qwen-code/` layout + manifest path keys + `up:` naming + TR1–TR5 conventions; every content phase writes to this contract. `[blocks]`: the manifest is load-bearing — land and eyeball it before building on it.
+
+### Interface graph
+- PH1            -> IF1   @ qwen-code/qwen-extension.json, qwen-code/QWEN.md
+- PH2  IF1 ->            @ qwen-code/commands/
+- PH3  IF1 ->            @ qwen-code/skills/udesign, qwen-code/skills/uplan, qwen-code/skills/uexecute, qwen-code/skills/uverify, qwen-code/skills/ureview, qwen-code/skills/udebug, qwen-code/skills/udocument
+- PH4  IF1 ->            @ qwen-code/skills/test-driven-development, qwen-code/skills/git-worktrees, qwen-code/skills/job-guardian, qwen-code/skills/handsoff, qwen-code/skills/_principles.md, qwen-code/skills/_brevity.md
+- PH5  IF1 ->            @ qwen-code/agents/
+- PH6  IF1 ->            @ README.md, qwen-code/README.md
 
 ## Verify
 <empty — filled by up:uverify>
@@ -77,6 +140,7 @@ TDD: no (reason: doc-only port; no reusable runtime logic — verification is st
 - udesign: added a minimal `QWEN.md` (not in source) — small discovery aid so the `up:` workflow is usable in qwen-code; additive/reversible.
 - udesign: extension version mirrors `plugins/up` version at port time; `plugins/up/.claude-plugin/plugin.json` patch-bumps per repo rule at finish.
 - make: branch+worktree — created branch `qwen-code-port` + worktree `.worktrees/qwen-code-port` (hands-off mandates isolation; `.worktrees/` already gitignored). Baseline tests skipped — doc-only repo, no test command.
+- uplan: plan auto-approved (hands-off).
 
 ### Deferred (needs user input)
 <empty — populated only when Mode is hands-off and a choice had no conservative default>
